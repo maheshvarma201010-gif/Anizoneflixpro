@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block head %}
+<!-- Video.js Styles -->
+<link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+<style>
+    .video-js { background-color: #000; width: 100%; height: 100%; }
+    /* Video.js theme overrides for city */
+    .vjs-theme-city .vjs-big-play-button {
+        background-color: #ff3c00;
+        border-radius: 50%;
+        width: 80px;
+        height: 80px;
+        line-height: 80px;
+        margin-top: -40px;
+        margin-left: -40px;
+    }
+    .vjs-skip-button {
+        font-size: 1.2em;
+        line-height: 2.5;
+        cursor: pointer;
+    }
+    .vjs-skip-button:hover {
+        color: #ff3c00;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-[#050505] text-white">
+    <!-- Watch Header -->
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <div class="flex items-center gap-4 mb-8">
+            <a href="/anime/{{ anime.slug }}" class="w-10 h-10 glass rounded-full flex items-center justify-center hover:bg-red-600 transition-all">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="text-xl md:text-3xl font-black tracking-tight">{{ anime.title }}</h1>
+                <p id="episode-meta" class="text-xs md:text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">
+                    Season {{ episode.season }} • Episode {{ episode.episode }} • {{ episode.quality }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Video Player Container -->
+        <div class="relative w-full aspect-video rounded-2xl overflow-hidden glass border border-white/5 shadow-2xl mb-8 group">
+            <div id="player-container" class="w-full h-full">
+                <video id="video-player" class="video-js vjs-big-play-centered vjs-theme-city w-full h-full" controls preload="auto" poster="{{ anime.image }}" data-setup='{}'>
+                    <source src="{{ stream_url }}" type="video/mp4">
+                    <p class="vjs-no-js">
+                        To view this video please enable JavaScript, and consider upgrading to a web browser that
+                        <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
+                    </p>
+                </video>
+            </div>
+        </div>
+
+        <!-- Interactive Selectors -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
+            <!-- Season Selector -->
+            <div class="glass rounded-2xl p-4 border border-white/5">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2 text-center">Season</label>
+                <select id="season-select" class="w-full bg-white/5 border-none rounded-xl text-sm font-bold p-3 focus:ring-2 focus:ring-red-600 transition-all outline-none">
+                </select>
+            </div>
+            <!-- Episode Selector -->
+            <div class="glass rounded-2xl p-4 border border-white/5">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2 text-center">Episode</label>
+                <select id="episode-select" class="w-full bg-white/5 border-none rounded-xl text-sm font-bold p-3 focus:ring-2 focus:ring-red-600 transition-all outline-none">
+                </select>
+            </div>
+            <!-- Language Selector -->
+            <div class="glass rounded-2xl p-4 border border-white/5">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2 text-center">Language</label>
+                <select id="language-select" class="w-full bg-white/5 border-none rounded-xl text-sm font-bold p-3 focus:ring-2 focus:ring-red-600 transition-all outline-none">
+                </select>
+            </div>
+            <!-- Quality Selector -->
+            <div class="glass rounded-2xl p-4 border border-white/5">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2 text-center">Quality</label>
+                <select id="quality-select" class="w-full bg-white/5 border-none rounded-xl text-sm font-bold p-3 focus:ring-2 focus:ring-red-600 transition-all outline-none">
+                </select>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="max-w-3xl mx-auto">
+            <div class="glass rounded-3xl p-8 border border-white/5">
+                <h3 class="text-xl font-black mb-6 uppercase tracking-tighter text-center">Video Information</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="flex flex-col items-center p-4 glass rounded-2xl border border-white/5">
+                        <span class="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Quality</span>
+                        <span id="info-quality" class="font-bold text-sm text-red-500">{{ episode.quality }}</span>
+                    </div>
+                    <div class="flex flex-col items-center p-4 glass rounded-2xl border border-white/5">
+                        <span class="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Audio</span>
+                        <span id="info-audio" class="font-bold text-sm">{{ episode.audio or 'Telugu' }}</span>
+                    </div>
+                    <div class="flex flex-col items-center p-4 glass rounded-2xl border border-white/5">
+                        <span class="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Codec</span>
+                        <span id="info-codec" class="font-bold text-sm">{{ episode.codec or 'H.264' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Video.js Core -->
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+<script>
+    const allEpisodes = {{ episodes | tojson }};
+    let currentHash = "{{ episode.hash }}";
+    const currentAid = "{{ anime._id }}";
+    const currentSlug = "{{ anime.slug }}";
+    const baseUrl = "{{ base_url }}";
+
+    // Initialize Video.js
+    const player = videojs('video-player', {
+        autoplay: true,
+        fluid: true,
+        playbackRates: [0.5, 1, 1.25, 1.5, 2],
+        controlBar: {
+            children: [
+                'playToggle',
+                'volumePanel',
+                'currentTimeDisplay',
+                'timeDivider',
+                'durationDisplay',
+                'progressControl',
+                'liveDisplay',
+                'remainingTimeDisplay',
+                'customControlSpacer',
+                'playbackRateMenuButton',
+                'chaptersButton',
+                'descriptionsButton',
+                'subsCapsButton',
+                'audioTrackButton',
+                'fullscreenToggle'
+            ]
+        },
+        userActions: {
+            hotkeys: true
+        }
+    });
+
+    // Custom Skip Buttons
+    const Button = videojs.getComponent('Button');
+
+    class SkipBackward extends Button {
+        constructor(player, options) {
+            super(player, options);
+            this.controlText('Skip Backward 10s');
+        }
+        createEl() {
+            return videojs.dom.createEl('button', {
+                className: 'vjs-skip-backward vjs-control vjs-button vjs-skip-button',
+                innerHTML: '<div class="vjs-control-content"><i class="fa-solid fa-backward-step"></i></div>',
+                title: 'Backward 10s'
+            });
+        }
+        handleClick() {
+            this.player().currentTime(Math.max(0, this.player().currentTime() - 10));
+        }
+    }
+    videojs.registerComponent('SkipBackward', SkipBackward);
+    player.controlBar.addChild('SkipBackward', {}, 1);
+
+    class SkipForward extends Button {
+        constructor(player, options) {
+            super(player, options);
+            this.controlText('Skip Forward 10s');
+        }
+        createEl() {
+            return videojs.dom.createEl('button', {
+                className: 'vjs-skip-forward vjs-control vjs-button vjs-skip-button',
+                innerHTML: '<div class="vjs-control-content"><i class="fa-solid fa-forward-step"></i></div>',
+                title: 'Forward 10s'
+            });
+        }
+        handleClick() {
+            this.player().currentTime(Math.min(this.player().duration() || 0, this.player().currentTime() + 10));
+        }
+    }
+    videojs.registerComponent('SkipForward', SkipForward);
+    player.controlBar.addChild('SkipForward', {}, 2);
+
+    // Selectors Logic
+    const seasonSelect = document.getElementById('season-select');
+    const episodeSelect = document.getElementById('episode-select');
+    const languageSelect = document.getElementById('language-select');
+    const qualitySelect = document.getElementById('quality-select');
+
+    function populateSelectors() {
+        const seasons = [...new Set(allEpisodes.map(ep => ep.season))].sort((a, b) => a - b);
+        seasonSelect.innerHTML = seasons.map(s => `<option value="${s}">Season ${s}</option>`).join('');
+        seasonSelect.value = "{{ episode.season }}";
+
+        const s = parseInt(seasonSelect.value);
+        const eps = [...new Set(allEpisodes.filter(ep => ep.season === s).map(ep => ep.episode))].sort((a, b) => a - b);
+        episodeSelect.innerHTML = eps.map(e => `<option value="${e}">Episode ${e}</option>`).join('');
+        episodeSelect.value = "{{ episode.episode }}";
+
+        const e = parseInt(episodeSelect.value);
+        const langs = [...new Set(allEpisodes.filter(ep => ep.season === s && ep.episode === e).map(ep => ep.audio || 'Telugu'))];
+        languageSelect.innerHTML = langs.map(l => `<option value="${l}">${l}</option>`).join('');
+        languageSelect.value = "{{ episode.audio or 'Telugu' }}";
+
+        const l = languageSelect.value;
+        const qualities = allEpisodes.filter(ep => ep.season === s && ep.episode === e && (ep.audio || 'Telugu') === l);
+        qualitySelect.innerHTML = qualities.map(q => `<option value="${q.hash}">${q.quality}</option>`).join('');
+        qualitySelect.value = currentHash;
+    }
+
+    function updateEpisodes() {
+        const s = parseInt(seasonSelect.value);
+        const eps = [...new Set(allEpisodes.filter(ep => ep.season === s).map(ep => ep.episode))].sort((a, b) => a - b);
+        episodeSelect.innerHTML = eps.map(e => `<option value="${e}">Episode ${e}</option>`).join('');
+        updateLanguages();
+    }
+
+    function updateLanguages() {
+        const s = parseInt(seasonSelect.value);
+        const e = parseInt(episodeSelect.value);
+        const langs = [...new Set(allEpisodes.filter(ep => ep.season === s && ep.episode === e).map(ep => ep.audio || 'Telugu'))];
+        languageSelect.innerHTML = langs.map(l => `<option value="${l}">${l}</option>`).join('');
+        updateQualities();
+    }
+
+    function updateQualities() {
+        const s = parseInt(seasonSelect.value);
+        const e = parseInt(episodeSelect.value);
+        const l = languageSelect.value;
+        const qualities = allEpisodes.filter(ep => ep.season === s && ep.episode === e && (ep.audio || 'Telugu') === l);
+        qualitySelect.innerHTML = qualities.map(q => `<option value="${q.hash}">${q.quality}</option>`).join('');
+    }
+
+    seasonSelect.addEventListener('change', () => {
+        updateEpisodes();
+        if (qualitySelect.value !== currentHash) changeEpisode(qualitySelect.value);
+    });
+    episodeSelect.addEventListener('change', () => {
+        updateLanguages();
+        if (qualitySelect.value !== currentHash) changeEpisode(qualitySelect.value);
+    });
+    languageSelect.addEventListener('change', () => {
+        updateQualities();
+        if (qualitySelect.value !== currentHash) changeEpisode(qualitySelect.value);
+    });
+    qualitySelect.addEventListener('change', () => {
+        const hash = qualitySelect.value;
+        if (hash !== currentHash) changeEpisode(hash);
+    });
+
+    function changeEpisode(hash) {
+        const ep = allEpisodes.find(e => e.hash === hash);
+        if (!ep) return;
+        currentHash = hash;
+
+        // UI Updates
+        document.getElementById('episode-meta').textContent = `Season ${ep.season} • Episode ${ep.episode} • ${ep.quality}`;
+        document.getElementById('info-quality').textContent = ep.quality;
+        document.getElementById('info-audio').textContent = ep.audio || 'Telugu';
+        document.getElementById('info-codec').textContent = ep.codec || 'H.264';
+
+        const newUrl = `/watch/${currentAid}/${currentSlug}?hash=${hash}`;
+        window.history.pushState({ hash: hash }, '', newUrl);
+
+        const newSrc = `${baseUrl}/stream/${ep.hash}/${encodeURIComponent(ep.file_name || 'video.mp4')}`;
+        player.src({ type: 'video/mp4', src: newSrc });
+        player.play().catch(() => {});
+    }
+
+    window.onpopstate = function(event) {
+        if (event.state && event.state.hash) {
+            const ep = allEpisodes.find(e => e.hash === event.state.hash);
+            if (ep) {
+                seasonSelect.value = ep.season;
+                updateEpisodes();
+                episodeSelect.value = ep.episode;
+                updateLanguages();
+                languageSelect.value = ep.audio || 'Telugu';
+                updateQualities();
+                qualitySelect.value = ep.hash;
+                const newSrc = `${baseUrl}/stream/${ep.hash}/${encodeURIComponent(ep.file_name || 'video.mp4')}`;
+                player.src({ type: 'video/mp4', src: newSrc });
+                player.play();
+            }
+        }
+    };
+
+    populateSelectors();
+</script>
+{% endblock %}
