@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/controls.min.css">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+    .shaka-video-container {
+        width: 100%;
+        height: 100%;
+        border-radius: 1rem;
+        overflow: hidden;
+    }
+    .shaka-controls-container [class*="shaka-"] {
+        font-family: 'Material Icons', 'Inter', sans-serif !important;
+    }
+    .shaka-range-container {
+        height: 6px !important;
+    }
+    .shaka-seek-bar {
+        height: 6px !important;
+    }
+    .shaka-bottom-controls {
+        padding: 0 1rem 1rem 1rem !important;
+    }
+    .shaka-play-button {
+        background-color: #ff0000 !important;
+    }
+    .shaka-current-time {
+        font-weight: 800 !important;
+        font-size: 14px !important;
+    }
+    .custom-skip-btn {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        padding: 0 10px;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s;
+    }
+    .custom-skip-btn:hover {
+        color: #ff0000;
+        transform: scale(1.2);
+    }
+    .season-btn.active {
+        background-color: #ff0000;
+        color: white;
+        border-color: #ff0000;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-[#050505] text-white pb-20">
+    <!-- Watch Header -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-8">
+            <div class="flex items-center gap-5">
+                <a href="/" class="w-12 h-12 glass rounded-2xl flex items-center justify-center hover:bg-red-600 transition-all border border-white/5 active:scale-95 shadow-xl">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <div>
+                    <h1 class="text-2xl md:text-4xl font-black tracking-tighter leading-tight">{{ anime.title }}</h1>
+                    <p class="text-xs md:text-sm font-bold text-gray-500 uppercase tracking-[0.3em] mt-1">
+                        Currently Viewing: S{{ episode.season }} E{{ episode.episode }} • {{ episode.quality }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                {% if anime.score and anime.score != 'N/A' %}
+                <div class="glass px-4 py-2 rounded-xl border border-white/5 flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-star text-yellow-500"></i>
+                    <span class="font-black text-sm">{{ anime.score }}</span>
+                </div>
+                {% endif %}
+                {% if anime.year and anime.year != 'N/A' %}
+                <div class="glass px-4 py-2 rounded-xl border border-white/5 flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-calendar text-red-500"></i>
+                    <span class="font-black text-sm">{{ anime.year }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Main Watch Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Player Area -->
+            <div class="lg:col-span-2 space-y-8">
+                <div class="relative w-full aspect-video rounded-3xl overflow-hidden glass border border-white/5 shadow-2xl group">
+                    <div id="video-container" class="shaka-video-container" data-shaka-player-container>
+                        <video id="video" class="w-full h-full" data-shaka-player poster="{{ anime.image }}" autoplay></video>
+                    </div>
+                </div>
+
+                <!-- Metadata Card -->
+                <div class="glass rounded-[2.5rem] p-8 md:p-10 border border-white/5 shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-8 opacity-5">
+                        <i class="fa-solid fa-quote-right text-8xl"></i>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-8">
+                        {% if anime.category %}
+                        <span class="px-5 py-2 bg-red-600 text-white text-[10px] font-black rounded-full uppercase tracking-widest shadow-lg shadow-red-900/40">{{ anime.category }}</span>
+                        {% endif %}
+                        {% if anime.genres %}
+                            {% for genre in anime.genres %}
+                            <span class="px-4 py-2 glass text-gray-300 text-[10px] font-bold rounded-full border border-white/5 uppercase tracking-wider">{{ genre }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    <h3 class="text-2xl font-black mb-6 uppercase tracking-tighter flex items-center gap-3">
+                        <span class="w-2 h-8 bg-red-600 rounded-full"></span>
+                        Storyline
+                    </h3>
+
+                    {% if anime.synopsis and anime.synopsis != 'N/A' %}
+                    <p class="text-gray-400 text-base md:text-lg leading-relaxed font-medium mb-10">
+                        {{ anime.synopsis }}
+                    </p>
+                    {% endif %}
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="p-5 glass rounded-3xl border border-white/5 text-center">
+                            <span class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Quality</span>
+                            <span class="font-black text-red-500">{{ episode.quality }}</span>
+                        </div>
+                        <div class="p-5 glass rounded-3xl border border-white/5 text-center">
+                            <span class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Audio</span>
+                            <span class="font-black">{{ episode.audio or 'Telugu' }}</span>
+                        </div>
+                        <div class="p-5 glass rounded-3xl border border-white/5 text-center">
+                            <span class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Status</span>
+                            <span class="font-black text-green-500">{{ anime.status or 'Airing' }}</span>
+                        </div>
+                        <div class="p-5 glass rounded-3xl border border-white/5 text-center">
+                            <span class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Codec</span>
+                            <span class="font-black">{{ episode.codec or 'HEVC' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selector Area -->
+            <div class="space-y-6">
+                <div class="glass rounded-[2.5rem] p-6 border border-white/5 shadow-2xl h-full flex flex-col">
+                    <h3 class="text-xl font-black mb-6 px-2 uppercase tracking-tighter flex items-center gap-3">
+                        <i class="fa-solid fa-list-ul text-red-600"></i>
+                        Navigation
+                    </h3>
+
+                    <!-- Season Tabs -->
+                    {% set season_groups = episodes | groupby('season') | list %}
+                    {% if season_groups|length > 1 %}
+                    <div class="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+                        {% for season_group in season_groups %}
+                        <button onclick="showSeason('season-{{ season_group.grouper }}')" id="btn-season-{{ season_group.grouper }}"
+                                class="season-btn whitespace-nowrap px-6 py-3 glass rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all border border-white/5 active:scale-95">
+                            Season {{ season_group.grouper }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Episodes List -->
+                    <div class="flex-1 overflow-y-auto pr-2 space-y-4 max-h-[70vh] scrollbar-thin">
+                        {% for season_group in season_groups %}
+                        <div id="season-{{ season_group.grouper }}" class="season-content hidden space-y-3">
+                            {% set episode_groups = season_group.list | groupby('episode') | list %}
+                            {% for episode_group in episode_groups %}
+                            <div class="p-4 glass rounded-2xl border border-white/5 hover:border-red-600/30 transition-all group">
+                                <div class="flex items-center gap-4 mb-4">
+                                    <div class="w-10 h-10 flex items-center justify-center bg-white/5 text-white rounded-xl font-black text-sm group-hover:bg-red-600 transition-colors">
+                                        {{ episode_group.grouper }}
+                                    </div>
+                                    <span class="font-black text-sm uppercase tracking-tight">Episode {{ episode_group.grouper }}</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    {% for ep in episode_group.list %}
+                                    <a href="/watch/{{ anime._id }}/{{ anime.slug }}?hash={{ ep.hash }}"
+                                       class="flex-1 min-w-[120px] text-center px-4 py-2.5 {% if ep.hash == episode.hash %}bg-red-600 text-white{% else %}bg-white/5 text-gray-400{% endif %} hover:bg-red-600 hover:text-white rounded-xl font-black text-[9px] uppercase tracking-widest transition-all border border-white/5">
+                                        {{ ep.quality }}{% if ep.audio %} • {{ ep.audio }}{% endif %}
+                                    </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.ui.min.js"></script>
+<script>
+    async function initPlayer() {
+        const video = document.getElementById('video');
+        const uiContainer = document.getElementById('video-container');
+        const player = new shaka.Player(video);
+
+        // UI Configuration
+        const uiConfig = {
+            'controlPanelElements': [
+                'play_pause',
+                'rewind',
+                'fast_forward',
+                'mute',
+                'volume',
+                'spacer',
+                'time_and_duration',
+                'playback_rate',
+                'quality',
+                'fullscreen',
+                'overflow_menu'
+            ],
+            'addResetOnUnload': true,
+            'addBigPlayButton': true,
+            'castReceiverAppId': 'CC1AD845',
+            'clearBufferOnQualityChange': true
+        };
+
+        const ui = new shaka.ui.Overlay(player, uiContainer, video);
+        ui.configure(uiConfig);
+
+        // Custom Skip Buttons
+        const controls = ui.getControls();
+        const bottomControls = document.querySelector('.shaka-bottom-controls');
+
+        // Skip Backward Button
+        const skipBack = document.createElement('button');
+        skipBack.innerHTML = '<i class="fa-solid fa-backward-step"></i>';
+        skipBack.className = 'custom-skip-btn';
+        skipBack.title = 'Backward 10s';
+        skipBack.addEventListener('click', () => {
+            video.currentTime = Math.max(0, video.currentTime - 10);
+        });
+
+        // Skip Forward Button
+        const skipForward = document.createElement('button');
+        skipForward.innerHTML = '<i class="fa-solid fa-forward-step"></i>';
+        skipForward.className = 'custom-skip-btn';
+        skipForward.title = 'Forward 10s';
+        skipForward.addEventListener('click', () => {
+            video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+        });
+
+        // Add to UI (Insertion logic for Shaka)
+        const playPauseBtn = document.querySelector('.shaka-play-pause-button');
+        if (playPauseBtn) {
+            playPauseBtn.after(skipForward);
+            playPauseBtn.before(skipBack);
+        }
+
+        player.addEventListener('error', (event) => {
+            console.error('Error code', event.detail.code, 'object', event.detail);
+        });
+
+        try {
+            await player.load("{{ stream_url }}");
+            console.log('The video has now been loaded!');
+        } catch (e) {
+            console.error('Unable to load source', e);
+        }
+    }
+
+    // Season Switching Logic
+    function showSeason(seasonId) {
+        if (!seasonId) return;
+        document.querySelectorAll('.season-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.season-btn').forEach(btn => {
+            btn.classList.remove('bg-red-600', 'text-white', 'border-red-500');
+            btn.classList.add('glass', 'text-gray-300', 'border-white/5');
+        });
+        const activeContent = document.getElementById(seasonId);
+        if (activeContent) activeContent.classList.remove('hidden');
+        const activeBtn = document.getElementById('btn-' + seasonId);
+        if (activeBtn) {
+            activeBtn.classList.remove('glass', 'text-gray-300', 'border-white/5');
+            activeBtn.classList.add('bg-red-600', 'text-white', 'border-red-500');
+        }
+    }
+
+    document.addEventListener('shaka-ui-loaded', initPlayer);
+    document.addEventListener('DOMContentLoaded', () => {
+        const firstBtn = document.querySelector('.season-btn');
+        if (firstBtn) {
+            const seasonId = firstBtn.id.replace('btn-', '');
+            showSeason(seasonId);
+        } else {
+            const firstContent = document.querySelector('.season-content');
+            if (firstContent) firstContent.classList.remove('hidden');
+        }
+    });
+</script>
+{% endblock %}
