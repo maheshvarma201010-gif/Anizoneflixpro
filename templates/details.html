@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    {% if anime %}
+    <!-- Header Card -->
+    <div class="relative rounded-[2.5rem] overflow-hidden glass mb-12 shadow-2xl animate-fade-in group">
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent z-10"></div>
+        <img src="{{ anime.image or logo_url }}" class="w-full h-[500px] object-cover opacity-20 blur-xl scale-125 transition-transform duration-1000 group-hover:scale-110" alt="">
+
+        <div class="absolute inset-0 z-20 flex flex-col md:flex-row items-center md:items-end p-8 md:p-16 gap-10">
+            <div class="relative group/poster w-56 md:w-72">
+                <div class="absolute -inset-2 bg-red-500/20 rounded-[2rem] blur-xl opacity-0 group-hover/poster:opacity-100 transition-opacity"></div>
+                <img src="{{ anime.image or logo_url }}" class="w-full h-auto max-h-[600px] object-contain rounded-[2rem] shadow-2xl relative border border-white/10" alt="{{ anime.title }}">
+            </div>
+
+            <div class="flex-1 text-center md:text-left pb-4">
+                <div class="flex flex-wrap justify-center md:justify-start gap-2 mb-6">
+                    <span class="px-4 py-1.5 bg-red-600 text-white text-[10px] font-black rounded-full uppercase tracking-widest shadow-lg shadow-red-900/40">{{ anime.category or 'Archive' }}</span>
+                    {% if anime.genres %}
+                        {% for genre in anime.genres %}
+                        <span class="px-3 py-1.5 glass text-gray-300 text-[10px] font-bold rounded-full border border-white/5 uppercase tracking-wider">{{ genre }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <h1 class="text-4xl md:text-7xl font-black mb-6 leading-[1.1] tracking-tighter">{{ anime.title }}</h1>
+
+                <div class="flex flex-wrap justify-center md:justify-start items-center gap-8 text-sm font-bold text-gray-400 mb-8">
+                    <span class="flex items-center text-yellow-500 bg-yellow-500/10 px-3 py-1 rounded-xl"><i class="fa-solid fa-star mr-2"></i> {{ anime.score or 'N/A' }}</span>
+                    <span class="flex items-center"><i class="fa-solid fa-calendar-day mr-2 text-red-500"></i> {{ anime.year or 'Archive' }}</span>
+                    <span class="flex items-center"><i class="fa-solid fa-film mr-2 text-red-500"></i> TV Series</span>
+                    <span class="flex items-center"><i class="fa-solid fa-clock mr-2 text-red-500"></i> 24m / ep</span>
+                </div>
+
+                <p class="text-gray-400 text-base md:text-lg max-w-3xl line-clamp-3 mb-10 leading-relaxed font-medium">{{ anime.synopsis or 'Description classified.' }}</p>
+
+                <div class="flex flex-wrap justify-center md:justify-start gap-4">
+                    {% if anime.trailer %}
+                    <a href="{{ anime.trailer }}" target="_blank" class="px-10 py-4 bg-white text-black font-black rounded-2xl hover:bg-red-600 hover:text-white transition-all flex items-center shadow-xl">
+                        <i class="fa-solid fa-play mr-3 text-xl"></i> WATCH TRAILER
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Groups -->
+    <div class="space-y-12">
+        <div class="flex items-center justify-between">
+            <h2 class="text-4xl font-black tracking-tight flex items-center">
+                <i class="fa-solid fa-download text-red-600 mr-4"></i>
+                Selection
+            </h2>
+        </div>
+
+        {% if episodes %}
+            <div class="glass rounded-[2rem] p-6 md:p-10 border border-white/5 shadow-2xl space-y-10">
+
+                <!-- 1. Season Selection -->
+                <div id="season-selection">
+                    <h3 class="text-xl font-black mb-6 uppercase tracking-widest text-gray-400">Select Season</h3>
+                    <div class="flex flex-wrap gap-3">
+                        {% set seasons = [] %}
+                        {% for ep in episodes %}
+                            {% if ep.season not in seasons %}
+                                {% set _ = seasons.append(ep.season) %}
+                            {% endif %}
+                        {% endfor %}
+                        {% for season in seasons|sort %}
+                        <button onclick="selectSeason('{{ season }}')" id="s-btn-{{ season }}"
+                                class="season-opt-btn px-8 py-4 glass rounded-2xl font-black text-sm flex items-center gap-2 transition-all border border-white/5 shadow-lg hover:bg-red-600 hover:text-white">
+                            SEASON {{ season }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 2. Quality Selection (Hidden initially) -->
+                <div id="quality-selection" class="hidden animate-fade-in">
+                    <h3 class="text-xl font-black mb-6 uppercase tracking-widest text-gray-400">Select Quality</h3>
+                    <div id="quality-buttons" class="flex flex-wrap gap-3">
+                        <!-- JS Dynamic -->
+                    </div>
+                </div>
+
+                <!-- 3. Episode Selection (Hidden initially) -->
+                <div id="episode-selection" class="hidden animate-fade-in">
+                    <h3 class="text-xl font-black mb-6 uppercase tracking-widest text-gray-400">Select Episode</h3>
+                    <div id="episode-buttons" class="flex flex-wrap gap-3">
+                        <!-- JS Dynamic -->
+                    </div>
+                </div>
+
+                <!-- 4. Final Actions (Hidden initially) -->
+                <div id="action-selection" class="hidden animate-fade-in">
+                    <h3 class="text-xl font-black mb-6 uppercase tracking-widest text-gray-400">Watch or Download</h3>
+                    <div id="action-buttons" class="flex flex-wrap gap-4 p-8 glass rounded-[2rem] border border-red-500/20 items-center justify-center">
+                        <!-- JS Dynamic -->
+                    </div>
+                </div>
+
+            </div>
+        {% else %}
+             <div class="py-24 text-center glass rounded-[3rem] border-dashed border-2 border-white/5">
+                <i class="fa-solid fa-cloud-moon text-6xl text-slate-800 mb-6"></i>
+                <p class="text-gray-500 font-bold text-xl uppercase tracking-widest">No content available for this title.</p>
+            </div>
+        {% endif %}
+
+        <!-- Custom Buttons -->
+        {% if anime.custom_buttons %}
+        <div class="glass rounded-[2rem] p-6 md:p-10 border border-white/5 shadow-2xl">
+            <div class="flex items-center gap-2 mb-8">
+                <i class="fa-solid fa-link text-red-600 mr-2"></i>
+                <h3 class="text-2xl font-black">Direct Access</h3>
+            </div>
+
+            <div class="flex flex-wrap gap-4">
+                {% for btn in anime.custom_buttons %}
+                <a href="{{ btn.link }}" target="_blank" class="px-8 py-4 bg-slate-800/40 hover:bg-white hover:text-black rounded-2xl font-black text-sm transition-all flex items-center gap-2 border border-white/5 shadow-xl">
+                    <i class="fa-solid fa-up-right-from-square text-xs"></i> {{ btn.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+    {% else %}
+    <div class="py-32 text-center">
+        <i class="fa-solid fa-ban text-8xl text-red-600 mb-8 opacity-50"></i>
+        <h2 class="text-4xl font-black">Archive Not Found</h2>
+        <a href="/" class="inline-block mt-8 px-10 py-4 bg-red-600 rounded-2xl font-black">RETURN HOME</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const episodesData = {{ episodes|tojson|safe }};
+    let currentSeason = null;
+    let currentQuality = null;
+
+    function selectSeason(season) {
+        currentSeason = parseInt(season);
+        currentQuality = null;
+
+        // Update Buttons Styling
+        document.querySelectorAll('.season-opt-btn').forEach(btn => {
+            btn.classList.remove('bg-red-600', 'text-white');
+            btn.classList.add('glass');
+        });
+        document.getElementById(`s-btn-${season}`).classList.add('bg-red-600', 'text-white');
+        document.getElementById(`s-btn-${season}`).classList.remove('glass');
+
+        // Hide downstream selections
+        document.getElementById('episode-selection').classList.add('hidden');
+        document.getElementById('action-selection').classList.add('hidden');
+
+        // Show Quality Selection
+        const qualities = [...new Set(episodesData.filter(ep => ep.season == currentSeason).map(ep => ep.quality))].sort((a, b) => {
+            const getVal = (s) => parseInt(s.replace(/\D/g, '')) || 0;
+            return getVal(a) - getVal(b);
+        });
+        const container = document.getElementById('quality-buttons');
+        container.innerHTML = '';
+        qualities.forEach(q => {
+            const btn = document.createElement('button');
+            btn.className = 'quality-opt-btn px-8 py-4 glass rounded-2xl font-black text-sm transition-all border border-white/5 shadow-lg hover:bg-red-600 hover:text-white';
+            btn.id = `q-btn-${q}`;
+            btn.innerText = q;
+            btn.onclick = () => selectQuality(q);
+            container.appendChild(btn);
+        });
+        document.getElementById('quality-selection').classList.remove('hidden');
+    }
+
+    function selectQuality(quality) {
+        currentQuality = quality;
+
+        // Update Buttons Styling
+        document.querySelectorAll('.quality-opt-btn').forEach(btn => {
+            btn.classList.remove('bg-red-600', 'text-white');
+            btn.classList.add('glass');
+        });
+        document.getElementById(`q-btn-${quality}`).classList.add('bg-red-600', 'text-white');
+        document.getElementById(`q-btn-${quality}`).classList.remove('glass');
+
+        // Hide action selection
+        document.getElementById('action-selection').classList.add('hidden');
+
+        // Show Episode Selection
+        // Sort episodes numerically by episode number
+        const eps = episodesData.filter(ep => ep.season == currentSeason && ep.quality == currentQuality)
+                                .sort((a, b) => parseInt(a.episode) - parseInt(b.episode));
+        const container = document.getElementById('episode-buttons');
+        container.innerHTML = '';
+        eps.forEach(ep => {
+            const btn = document.createElement('button');
+            btn.className = 'episode-opt-btn w-14 h-14 glass rounded-xl font-black text-lg flex items-center justify-center transition-all border border-white/5 shadow-lg hover:bg-red-600 hover:text-white';
+            btn.id = `e-btn-${ep._id}`;
+            btn.innerText = ep.episode;
+            btn.onclick = () => selectEpisode(ep);
+            container.appendChild(btn);
+        });
+        document.getElementById('episode-selection').classList.remove('hidden');
+    }
+
+    const streamEnabled = {{ settings.get('stream_enabled', True)|tojson }};
+    const downloadEnabled = {{ settings.get('download_enabled', True)|tojson }};
+
+    function selectEpisode(ep) {
+        // Update Buttons Styling
+        document.querySelectorAll('.episode-opt-btn').forEach(btn => {
+            btn.classList.remove('bg-red-600', 'text-white');
+            btn.classList.add('glass');
+        });
+        document.getElementById(`e-btn-${ep._id}`).classList.add('bg-red-600', 'text-white');
+        document.getElementById(`e-btn-${ep._id}`).classList.remove('glass');
+
+        // Show Actions
+        const container = document.getElementById('action-buttons');
+        let html = `
+            <div class="text-center w-full mb-4">
+                <h4 class="text-lg font-bold">${ep.episode_title || 'Episode ' + ep.episode}</h4>
+                <p class="text-xs text-gray-500 font-bold uppercase">${ep.quality}</p>
+            </div>
+        `;
+
+        if (streamEnabled) {
+            const slug = (ep.file_name || ep.episode_title || 'episode').toLowerCase()
+                        .replace(/[^a-z0-9]/g, '-')
+                        .replace(/-+/g, '-')
+                        .replace(/^-|-$/g, '');
+            html += `
+                <a href="/watch/${ep._id}/${slug}?hash=${ep.hash}" class="flex-1 px-10 py-5 bg-red-600 text-white rounded-2xl font-black text-center hover:bg-red-700 transition-all shadow-xl uppercase tracking-widest">
+                    <i class="fa-solid fa-play mr-2"></i> Play Episode
+                </a>
+            `;
+        }
+
+        if (!streamEnabled) {
+            html += `<p class="text-gray-500 font-bold">Streaming temporarily disabled by administrator.</p>`;
+        }
+
+        container.innerHTML = html;
+        document.getElementById('action-selection').classList.remove('hidden');
+        document.getElementById('action-selection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+</script>
+{% endblock %}
